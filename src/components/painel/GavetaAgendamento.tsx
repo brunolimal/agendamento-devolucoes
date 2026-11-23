@@ -40,7 +40,8 @@ export function GavetaAgendamento({ fecharHref, paginaHref, children }: Props) {
         if (ref.current?.querySelector('[role="dialog"]')) e.preventDefault();
       }}
       onClose={() => {
-        if (!desmontando.current) router.replace(fecharHref, { scroll: false });
+        // ignora o aviso atrasado do close() do Strict Mode (dev): a janela já foi reaberta
+        if (!desmontando.current && !ref.current?.open) router.replace(fecharHref, { scroll: false });
       }}
       onClick={(e) => {
         if (e.target === ref.current) ref.current?.close();
