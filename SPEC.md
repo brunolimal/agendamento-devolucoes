@@ -458,6 +458,11 @@ Olá, {nome}! Recebemos o cancelamento da devolução {protocolo} de {data}. Qua
   - Cor: `colorId` verde para confirmado
 - Operações seguem a RN-14. Toda chamada usa timeout de 8 s e try/catch, e grava `calendar_sync` / `calendar_erro`.
 - O módulo `lib/calendar.ts` expõe `syncAgendamento(id)`, que é idempotente: decide criar, atualizar ou remover pelo status atual.
+- Implementação: sem biblioteca do Google; `jose` assina o token da service account e `fetch` chama a API REST. O timeout de 8 s vale para a sincronização inteira de um agendamento.
+- Idempotência: o id do evento é derivado do agendamento (hash), então repetir a criação após um timeout atualiza em vez de duplicar, e reconfirmar um agendamento cancelado reaproveita o mesmo id.
+- A sincronização roda depois de responder ao usuário (`after()`). O estado só é gravado se o agendamento não mudou nesse meio-tempo.
+- Ao abrir o painel, só os `PENDENTE` são retentados (até 5). `ERRO` fica no botão "Sincronizar" (linha da lista e gaveta). `DESATIVADO` só é enviado se o agendamento for confirmado ou alterado depois que as variáveis forem definidas.
+- A sincronização não grava em `historico` (não muda o agendamento); o resultado fica em `calendar_sync` e `calendar_erro`.
 
 ## 13. Marca configurável e modo demo
 

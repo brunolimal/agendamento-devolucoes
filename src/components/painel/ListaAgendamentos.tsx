@@ -7,6 +7,7 @@ import type { Regras } from "@/lib/config";
 import { classificarPrazo, prazoDecisao } from "@/lib/regras";
 import { hrefPainel, type ParamsPainel } from "@/lib/painel-url";
 import { BotaoLembrete } from "./BotaoLembrete";
+import { BotaoSincronizar } from "./BotaoSincronizar";
 import { SeloAlinhar, SeloPrazo } from "./SeloPrazo";
 
 const TITULO: Record<string, string> = {
@@ -75,6 +76,7 @@ export function ListaAgendamentos({ p, linhas, hoje, regras }: { p: ParamsPainel
                 )}
               </span>
             </Link>
+            {ag.calendarSync === "ERRO" && <BotaoSincronizar id={ag.id} />}
             {p.filtro === "lembretes" && <BotaoLembrete id={ag.id} enviadaEm={enviada ? enviada.toISOString() : null} />}
             {p.filtro === "alinhar" && (
               <Link

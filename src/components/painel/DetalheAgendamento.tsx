@@ -8,6 +8,7 @@ import { formatarData, formatarDataHora, formatarDiaExtenso, formatarHora, hojeS
 import { classificarPrazo, ocupaVaga, podeEditar, podeFinalizar, podeReagendar, prazoDecisao } from "@/lib/regras";
 import { enviadaEm, TIPOS_MENSAGEM, tipoPermitido, tiposDisponiveis, type TipoMensagem } from "@/lib/templates";
 import { AcoesAgendamento } from "./AcoesAgendamento";
+import { BotaoSincronizar } from "./BotaoSincronizar";
 import { SeloAlinhar, SeloPrazo } from "./SeloPrazo";
 
 const VOLUME: Record<string, string> = { PEQUENO: "Pequeno", MEDIO: "Médio", GRANDE: "Grande", NAO_SEI: "Não informado" };
@@ -122,9 +123,10 @@ export async function DetalheAgendamento({ id, avisar, modo }: { id: string; avi
           )}
         </div>
         {ag.calendarSync === "ERRO" && (
-          <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-900 ring-1 ring-orange-200">
-            Falha ao sincronizar com o Google Calendar: {ag.calendarErro ?? "erro desconhecido"}
-          </p>
+          <div className="space-y-2 rounded-lg bg-orange-50 p-3 text-sm text-orange-900 ring-1 ring-orange-200">
+            <p>Falha ao sincronizar com o Google Calendar: {ag.calendarErro ?? "erro desconhecido"}</p>
+            <BotaoSincronizar id={ag.id} />
+          </div>
         )}
       </header>
 

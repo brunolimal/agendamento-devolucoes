@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { agendamentos, historico } from "@/db/schema";
 import { estadoSyncPendente } from "@/lib/calendar";
+import { sincronizarDepois } from "@/lib/calendar-acao";
 import { getConfig } from "@/lib/config";
 import { hojeSP } from "@/lib/datas";
 import { tokenValido } from "@/lib/protocolo";
@@ -62,5 +63,6 @@ export async function cancelarPeloCliente(token: unknown): Promise<ResultadoCanc
   }
 
   revalidatePath(`/a/${token}`);
+  sincronizarDepois(ag.id);
   return { ok: true };
 }

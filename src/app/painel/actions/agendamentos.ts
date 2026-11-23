@@ -8,6 +8,7 @@ import { getDb } from "@/db";
 import { agendamentos, historico, janelas, materiais, portesCaminhao, volumeCarga } from "@/db/schema";
 import { exigirSessao } from "@/lib/auth";
 import { estadoSyncPendente } from "@/lib/calendar";
+import { sincronizarDepois } from "@/lib/calendar-acao";
 import { getConfig } from "@/lib/config";
 import { formatarHora, hojeSP, limitesDoMes } from "@/lib/datas";
 import { buscarDisponibilidade, type DiaDisponivel, type JanelaDisponivel } from "@/lib/disponibilidade";
@@ -53,7 +54,8 @@ async function carregar(id: string) {
   return r;
 }
 
-async function executar(itens: Parameters<typeof executarBatch>[0]): Promise<ResultadoAcao> {
+/** Roda o batch; se der certo, agenda a sincronização com o Google Calendar (depois de responder). */
+async function executar(itens: Parameters<typeof executarBatch>[0], sincronizarId?: string): Promise<ResultadoAcao> {
   try {
     await executarBatch(itens);
   } catch (e) {
@@ -61,6 +63,7 @@ async function executar(itens: Parameters<typeof executarBatch>[0]): Promise<Res
     return { ok: false, erro: mensagem, codigo, podeForcar: codigo === "SEM_VAGA" || codigo === "DATA_BLOQUEADA" };
   }
   atualizarTelas();
+  if (sincronizarId) sincronizarDepois(sincronizarId);
   return { ok: true };
 }
 
@@ -119,7 +122,7 @@ export async function confirmarAgendamento(entrada: unknown): Promise<ResultadoA
       })
       .where(eq(agendamentos.id, id)),
     db.insert(historico).values(eventos),
-  ]);
+  ], id);
 }
 
 // ---------------------------------------------------------------- recusar / cancelar
@@ -149,7 +152,7 @@ export async function recusarAgendamento(entrada: unknown): Promise<ResultadoAca
       acao: "RECUSADO",
       detalhes: { de: { status: r.ag.status }, para: { status: "RECUSADO" }, motivo },
     }),
-  ]);
+  ], id);
 }
 
 export async function cancelarAgendamento(entrada: unknown): Promise<ResultadoAcao> {
@@ -181,7 +184,7 @@ export async function cancelarAgendamento(entrada: unknown): Promise<ResultadoAc
       acao: "CANCELADO",
       detalhes: { de: { status: r.ag.status }, para: { status: "CANCELADO_EMPRESA" }, motivo },
     }),
-  ]);
+  ], id);
 }
 
 // ---------------------------------------------------------------- reagendar (RN-09)
@@ -232,7 +235,7 @@ export async function reagendarAgendamento(entrada: unknown): Promise<ResultadoA
       .set({ data, janelaId, calendarSync: estadoSyncPendente(), atualizadoEm: sql`now()` })
       .where(eq(agendamentos.id, id)),
     db.insert(historico).values(eventos),
-  ]);
+  ], id);
 }
 
 // ---------------------------------------------------------------- editar
@@ -310,7 +313,7 @@ export async function editarAgendamento(entrada: unknown): Promise<ResultadoAcao
         ? [{ agendamentoId: id, autor: "ADMIN", acao: "FORCOU_VAGA", detalhes: { data: ag.data, janelaId: ag.janelaId } }]
         : []),
     ]),
-  ]);
+  ], id);
 }
 
 // ---------------------------------------------------------------- concluir / não compareceu (RN-18)
@@ -344,7 +347,7 @@ async function finalizar(entrada: unknown, destino: Extract<Status, "CONCLUIDO" 
       acao: destino,
       detalhes: { de: { status: r.ag.status }, para: { status: destino } },
     }),
-  ]);
+  ], id);
 }
 
 export async function concluirAgendamento(entrada: unknown): Promise<ResultadoAcao> {
@@ -487,6 +490,7 @@ export async function criarAgendamentoManual(entrada: unknown): Promise<Resultad
     ]);
     const [linha] = resultados[1] as { protocolo: string }[];
     atualizarTelas();
+    if (status === "CONFIRMADO") sincronizarDepois(id);
     return { ok: true, id, protocolo: linha.protocolo };
   } catch (e) {
     const { codigo, mensagem } = mensagemDoErro(e, "painel");

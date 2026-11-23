@@ -6,6 +6,7 @@ import { FaixaPendencias } from "@/components/painel/FaixaPendencias";
 import { GavetaAgendamento } from "@/components/painel/GavetaAgendamento";
 import { ListaAgendamentos } from "@/components/painel/ListaAgendamentos";
 import { exigirSessao } from "@/lib/auth";
+import { ressincronizarDepois } from "@/lib/calendar-acao";
 import { getConfig } from "@/lib/config";
 import { hojeSP } from "@/lib/datas";
 import { carregarCalendario, contarPendencias, listarAgendamentos } from "@/lib/painel";
@@ -17,6 +18,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   const p = lerParams(await searchParams);
   const { regras } = await getConfig();
   const hoje = hojeSP();
+  ressincronizarDepois(); // RN-14: até 5 pendentes, em segundo plano
   const lista = emLista(p);
   const data = p.data ?? hoje;
   const visao = lista ? "lista" : p.visao;
