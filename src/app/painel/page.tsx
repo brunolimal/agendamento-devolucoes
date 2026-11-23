@@ -1,112 +1,60 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
-import Link from "next/link";
-import { getDb } from "@/db";
-import { agendamentos, janelas } from "@/db/schema";
+import { Suspense } from "react";
 import { AtualizaAuto } from "@/components/painel/AtualizaAuto";
-import { SeloAlinhar, SeloPrazo } from "@/components/painel/SeloPrazo";
-import { marcarVisto } from "@/app/painel/actions/agendamentos";
+import { BarraCalendario, GradeCalendario } from "@/components/painel/Calendario";
+import { DetalheAgendamento } from "@/components/painel/DetalheAgendamento";
+import { FaixaPendencias } from "@/components/painel/FaixaPendencias";
+import { GavetaAgendamento } from "@/components/painel/GavetaAgendamento";
+import { ListaAgendamentos } from "@/components/painel/ListaAgendamentos";
 import { exigirSessao } from "@/lib/auth";
 import { getConfig } from "@/lib/config";
-import { formatarData, formatarHora, hojeSP } from "@/lib/datas";
-import { classificarPrazo, prazoDecisao } from "@/lib/regras";
+import { hojeSP } from "@/lib/datas";
+import { carregarCalendario, contarPendencias, listarAgendamentos } from "@/lib/painel";
+import { emLista, hrefPainel, lerParams } from "@/lib/painel-url";
 
-export default async function CaixaDeEntrada() {
+// Tela única do painel: pendências no topo, calendário (ou lista) e gaveta do agendamento. O estado vive na URL.
+export default async function Painel({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await exigirSessao();
-  const db = getDb();
+  const p = lerParams(await searchParams);
   const { regras } = await getConfig();
   const hoje = hojeSP();
+  const lista = emLista(p);
+  const data = p.data ?? hoje;
+  const visao = lista ? "lista" : p.visao;
 
-  const [solicitados, cancelados, falhas] = await db.batch([
-    db
-      .select({ ag: agendamentos, janela: janelas })
-      .from(agendamentos)
-      .innerJoin(janelas, eq(janelas.id, agendamentos.janelaId))
-      .where(eq(agendamentos.status, "SOLICITADO"))
-      .orderBy(asc(agendamentos.data), asc(janelas.horaInicio)),
-    db
-      .select({ ag: agendamentos, janela: janelas })
-      .from(agendamentos)
-      .innerJoin(janelas, eq(janelas.id, agendamentos.janelaId))
-      .where(and(eq(agendamentos.status, "CANCELADO_CLIENTE"), isNull(agendamentos.vistoEm)))
-      .orderBy(desc(agendamentos.atualizadoEm)),
-    db.select().from(agendamentos).where(eq(agendamentos.calendarSync, "ERRO")).orderBy(desc(agendamentos.atualizadoEm)),
+  const [pendencias, linhas, calendario] = await Promise.all([
+    contarPendencias(hoje, regras),
+    lista ? listarAgendamentos(p, hoje, regras) : Promise.resolve([]),
+    lista ? Promise.resolve(null) : carregarCalendario(p, hoje, regras),
   ]);
 
-  const pendentes = solicitados.length + cancelados.length + falhas.length;
+  const diaMes = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+  const titulo = calendario
+    ? calendario.visao === "dia"
+      ? diaMes(calendario.de)
+      : `Semana de ${diaMes(calendario.de)} a ${diaMes(calendario.ate)}`
+    : null;
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-6">
-      <AtualizaAuto pendentes={pendentes} />
-      <h1 className="text-2xl font-bold">Caixa de entrada</h1>
+    <main className="mx-auto max-w-7xl space-y-4 px-4 py-4">
+      <AtualizaAuto pendentes={pendencias.total} pausado={Boolean(p.ag)} />
+      <h1 className="sr-only">Painel de agendamentos</h1>
+      <FaixaPendencias p={p} pendencias={pendencias} />
+      <BarraCalendario p={p} hoje={hoje} data={data} visao={visao} />
+      {titulo && <p className="font-semibold">{titulo}</p>}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Aguardando decisão ({solicitados.length})</h2>
-        {solicitados.length === 0 && <p className="text-slate-500">Nenhuma solicitação pendente.</p>}
-        {solicitados.map(({ ag, janela }) => (
-          <div key={ag.id} className="space-y-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 hover:ring-primaria">
-            <Link href={`/painel/agendamentos/${ag.id}`} className="block space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">{ag.empresa}</span>
-                <span className="text-slate-500">· {ag.nome}</span>
-                <span className="ml-auto text-sm text-slate-500">{ag.protocolo}</span>
-              </div>
-              <div className="text-slate-700">
-                {formatarData(ag.data)}, {formatarHora(janela.horaInicio)} às {formatarHora(janela.horaFim)} · {ag.porteCodigo}
-              </div>
-            </Link>
-            <div className="flex flex-wrap items-center gap-2">
-              <SeloPrazo situacao={classificarPrazo(ag.data, hoje, regras)} prazo={prazoDecisao(ag.data, regras)} />
-              {ag.requerAlinhamento && <SeloAlinhar />}
-              {ag.requerAlinhamento && (
-                <Link
-                  href={`/painel/agendamentos/${ag.id}?avisar=ALINHAMENTO`}
-                  className="ml-auto rounded-lg border border-orange-300 px-3 py-1.5 text-sm font-semibold text-orange-900"
-                >
-                  Alinhar pelo WhatsApp
-                </Link>
-              )}
-            </div>
-          </div>
-        ))}
-      </section>
+      {calendario ? <GradeCalendario p={p} hoje={hoje} dados={calendario} /> : <ListaAgendamentos p={p} linhas={linhas} hoje={hoje} regras={regras} />}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Cancelados pelo cliente ({cancelados.length})</h2>
-        {cancelados.length === 0 && <p className="text-slate-500">Nenhum cancelamento novo.</p>}
-        {cancelados.map(({ ag, janela }) => (
-          <div key={ag.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-red-200">
-            <Link href={`/painel/agendamentos/${ag.id}`} className="min-w-0 flex-1">
-              <span className="font-semibold">{ag.empresa}</span>
-              <span className="text-slate-500"> · {ag.protocolo}</span>
-              <span className="block text-slate-700">
-                {formatarData(ag.data)}, {formatarHora(janela.horaInicio)} às {formatarHora(janela.horaFim)}
-              </span>
-            </Link>
-            <form action={marcarVisto}>
-              <input type="hidden" name="id" value={ag.id} />
-              <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">
-                Visto
-              </button>
-            </form>
-          </div>
-        ))}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Falhas de agenda ({falhas.length})</h2>
-        {falhas.length === 0 && <p className="text-slate-500">Nenhuma falha de sincronização.</p>}
-        {falhas.map((ag) => (
-          <Link
-            key={ag.id}
-            href={`/painel/agendamentos/${ag.id}`}
-            className="block rounded-xl bg-white p-4 shadow-sm ring-1 ring-orange-200"
-          >
-            <span className="font-semibold">{ag.empresa}</span>
-            <span className="text-slate-500"> · {ag.protocolo}</span>
-            <span className="block text-sm text-orange-900">{ag.calendarErro ?? "Erro ao sincronizar com o Google Calendar"}</span>
-          </Link>
-        ))}
-      </section>
+      {p.ag && (
+        <GavetaAgendamento
+          key={`${p.ag}:${p.avisar ?? ""}`}
+          fecharHref={hrefPainel(p, { ag: null, avisar: null })}
+          paginaHref={`/painel/agendamentos/${p.ag}${p.avisar ? `?avisar=${p.avisar}` : ""}`}
+        >
+          <Suspense fallback={<p className="text-slate-500">Carregando...</p>}>
+            <DetalheAgendamento id={p.ag} avisar={p.avisar} modo="gaveta" />
+          </Suspense>
+        </GavetaAgendamento>
+      )}
     </main>
   );
 }

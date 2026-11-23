@@ -322,10 +322,9 @@ end $$;
 | Rota | Função |
 |---|---|
 | `/painel/login` | Campo de senha. No modo demo, mostra a senha de demonstração |
-| `/painel` | **Caixa de entrada**, em 3 blocos: (1) **Aguardando decisão**: SOLICITADOS ordenados pelo prazo da RN-06, com selo de prazo e selo "⚠️ Alinhar" se `requer_alinhamento`; (2) **Cancelados pelo cliente** não vistos; (3) **Falhas de agenda**. Atualiza a cada 60 s e mostra o contador no título da aba, por exemplo "(3) Painel" |
-| `/painel/agenda` | Visão por dia/semana: cada janela com ocupação `X/Y` e os agendamentos (cores por status). Clique abre o detalhe |
-| `/painel/lembretes` | Lista da RN-13 com o botão "Enviar lembrete" em cada linha |
-| `/painel/agendamentos` | Busca e filtro (protocolo, nome, empresa, contrato, status, período) |
+| `/painel` | **Tela única** centrada no calendário. Estado na URL (`visao`, `data`, `cancelados`, `filtro`, `q`, `status`, `ag`, `avisar`). (1) **Faixa de pendências** com contadores clicáveis que filtram: *a aprovar* (destaque para prazo vencido, RN-06), *a alinhar* (SOLICITADO com `requer_alinhamento`), *lembretes a enviar* (RN-13), *cancelamentos não vistos* e *falhas de agenda* (`calendar_sync = ERRO`). (2) **Calendário** com visões Semana (padrão), Dia e Lista; cartões coloridos por status, com cancelados e recusados ocultos (botão "mostrar"); cada janela mostra a ocupação `X/Y`. (3) **Gaveta lateral** (`?ag=<id>`, aberta com `replace`; tela cheia no celular) com dados, histórico, ações e "Avisar o cliente"; nenhuma ação exige trocar de tela. Atualiza a cada 60 s (pausado com a gaveta aberta) e mostra o contador no título da aba, por exemplo "(3) Painel" |
+| Busca (topo) | Texto (protocolo, nome, empresa, contrato) e seletor de status; resultado em Lista, em todas as datas e status. Substitui a antiga tela Agendamentos |
+| Rotas antigas | `/painel/agenda`, `/painel/lembretes` e `/painel/agendamentos` redirecionam para `/painel` com o filtro equivalente (`?visao&data&cancelados`, `?filtro=lembretes`, `?filtro=aprovar` ou `?q&status`) |
 | `/painel/agendamentos/[id]` | Detalhe completo, histórico, mensagens enviadas e ações (abaixo) |
 | `/painel/novo` | Agendamento manual (RN-10). Mesmo formulário, com todas as datas liberadas e indicação de lotação |
 | `/painel/config` | Abas: Marca · Regras · Janelas (editor por dia da semana, com "copiar para outros dias") · Exceções de capacidade · Bloqueios · Portes (editar, ativar/desativar e **enviar imagem**) · Materiais (idem) · Mensagens (editor com variáveis e pré-visualização) |
