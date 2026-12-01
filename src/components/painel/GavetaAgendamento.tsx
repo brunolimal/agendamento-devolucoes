@@ -47,19 +47,22 @@ export function GavetaAgendamento({ fecharHref, paginaHref, children }: Props) {
         if (e.target === ref.current) ref.current?.close();
       }}
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
-        <a href={paginaHref} className="text-sm font-medium text-primaria underline">
-          Abrir em página
-        </a>
-        <button
-          type="button"
-          onClick={() => ref.current?.close()}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          Fechar
-        </button>
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
+        <span className="text-sm font-semibold text-slate-700">Agendamento</span>
+        <div className="flex items-center gap-3">
+          <a href={paginaHref} className="rounded text-sm font-medium text-primaria underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primaria">
+            Abrir em página
+          </a>
+          <button
+            type="button"
+            onClick={() => ref.current?.close()}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            Fechar
+          </button>
+        </div>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="space-y-6 p-4">{children}</div>
     </dialog>
   );
 }

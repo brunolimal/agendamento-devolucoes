@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { marcarVisto } from "@/app/painel/actions/agendamentos";
 import { formatarData, formatarDiaSemana, formatarHora } from "@/lib/datas";
 import { LIMITE_LISTA, type LinhaLembrete } from "@/lib/painel";
@@ -8,7 +7,8 @@ import { classificarPrazo, prazoDecisao } from "@/lib/regras";
 import { hrefPainel, type ParamsPainel } from "@/lib/painel-url";
 import { BotaoLembrete } from "./BotaoLembrete";
 import { BotaoSincronizar } from "./BotaoSincronizar";
-import { SeloAlinhar, SeloPrazo } from "./SeloPrazo";
+import { corDaBarra, seloDoCartao } from "./estilo";
+import { SeloPrazo } from "./SeloPrazo";
 
 const TITULO: Record<string, string> = {
   aprovar: "A aprovar",
@@ -51,8 +51,9 @@ export function ListaAgendamentos({ p, linhas, hoje, regras }: { p: ParamsPainel
         {linhas.map(({ ag, janela, enviada }) => (
           <li
             key={ag.id}
-            className={`flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ${p.ag === ag.id ? "ring-2 ring-primaria" : "ring-slate-200"}`}
+            className={`relative flex flex-wrap items-center gap-3 overflow-hidden rounded-lg bg-white py-2.5 pl-5 pr-3 shadow-sm ring-1 ${p.ag === ag.id ? "ring-2 ring-primaria" : "ring-slate-200"}`}
           >
+            <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${corDaBarra(ag)}`} />
             <Link
               href={hrefPainel(p, { ag: ag.id, avisar: null })}
               replace
@@ -60,17 +61,19 @@ export function ListaAgendamentos({ p, linhas, hoje, regras }: { p: ParamsPainel
               className="min-w-0 flex-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-primaria"
             >
               <span className="font-semibold">{ag.empresa}</span>
-              <span className="text-slate-500"> · {ag.nome}</span>
+              <span className="text-slate-500"> · {ag.porteCodigo}</span>
               <span className="block text-sm text-slate-600">
-                {formatarDiaSemana(ag.data)}, {formatarData(ag.data)}, {formatarHora(janela.horaInicio)} às {formatarHora(janela.horaFim)} ·{" "}
-                {ag.porteCodigo} · {ag.protocolo}
+                {formatarDiaSemana(ag.data)}, {formatarData(ag.data)} · {formatarHora(janela.horaInicio)}–{formatarHora(janela.horaFim)}
+                <span className="text-slate-400"> · {ag.protocolo}</span>
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-2">
-                <StatusBadge status={ag.status} className="!px-2.5 !py-0.5 !text-xs" />
+                {(() => {
+                  const selo = seloDoCartao(ag);
+                  return selo && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${selo.classe}`}>{selo.texto}</span>;
+                })()}
                 {ag.status === "SOLICITADO" && (
                   <SeloPrazo situacao={classificarPrazo(ag.data, hoje, regras)} prazo={prazoDecisao(ag.data, regras)} />
                 )}
-                {ag.requerAlinhamento && <SeloAlinhar />}
                 {ag.calendarSync === "ERRO" && (
                   <span className="text-xs font-semibold text-orange-900">{ag.calendarErro ?? "Falha ao sincronizar com o Google Calendar"}</span>
                 )}

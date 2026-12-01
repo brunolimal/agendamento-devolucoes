@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { agendamentos, historico, janelas, materiais, mensagensEnviadas, portesCaminhao } from "@/db/schema";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getConfig } from "@/lib/config";
-import { formatarData, formatarDataHora, formatarDiaExtenso, formatarHora, hojeSP } from "@/lib/datas";
+import { formatarDataHora, formatarDiaExtenso, formatarHora, hojeSP } from "@/lib/datas";
 import { classificarPrazo, ocupaVaga, podeEditar, podeFinalizar, podeReagendar, prazoDecisao } from "@/lib/regras";
 import { enviadaEm, TIPOS_MENSAGEM, tipoPermitido, tiposDisponiveis, type TipoMensagem } from "@/lib/templates";
 import { AcoesAgendamento } from "./AcoesAgendamento";
@@ -93,29 +93,46 @@ export async function DetalheAgendamento({ id, avisar, modo }: { id: string; avi
       ? (avisar as TipoMensagem)
       : undefined;
 
-  const itens: [string, string][] = [
-    ["Data", `${formatarDiaExtenso(ag.data)}, ${formatarData(ag.data)}`],
-    ["Janela", `${formatarHora(janela.horaInicio)} às ${formatarHora(janela.horaFim)}`],
-    ["Cliente", ag.nome],
-    ["Empresa", ag.empresa],
-    ["WhatsApp", `+${ag.whatsapp}`],
-    ["Contrato / obra", ag.contrato],
-    ["Materiais", nomesMateriais],
-    ["Volume", VOLUME[ag.volume]],
-    ["Porte", `${porte.nome} (${ag.pesoVagas} vaga${ag.pesoVagas > 1 ? "s" : ""})`],
-    ["Placa", ag.placa ?? "—"],
-    ["Motorista", ag.motorista ?? "—"],
-    ["Observações", ag.observacoes ?? "—"],
-    ["Origem", ag.origem === "CLIENTE" ? "Cliente" : "Painel"],
-    ["Criado em", formatarDataHora(ag.criadoEm)],
-    ...(ag.motivo ? ([["Motivo", ag.motivo]] as [string, string][]) : []),
+  const grupos: { titulo: string; itens: [string, string][] }[] = [
+    {
+      titulo: "Cliente",
+      itens: [
+        ["Cliente", ag.nome],
+        ["Empresa", ag.empresa],
+        ["WhatsApp", `+${ag.whatsapp}`],
+        ["Contrato / obra", ag.contrato],
+      ],
+    },
+    {
+      titulo: "Carga e caminhão",
+      itens: [
+        ["Materiais", nomesMateriais],
+        ["Volume", VOLUME[ag.volume]],
+        ["Porte", `${porte.nome} (${ag.pesoVagas} vaga${ag.pesoVagas > 1 ? "s" : ""})`],
+        ["Placa", ag.placa ?? "—"],
+        ["Motorista", ag.motorista ?? "—"],
+        ["Observações", ag.observacoes ?? "—"],
+      ],
+    },
+    {
+      titulo: "Registro",
+      itens: [
+        ["Origem", ag.origem === "CLIENTE" ? "Cliente" : "Painel"],
+        ["Criado em", formatarDataHora(ag.criadoEm)],
+        ...(ag.motivo ? ([["Motivo", ag.motivo]] as [string, string][]) : []),
+      ],
+    },
   ];
 
   return (
     <div className="space-y-6">
       <header className="space-y-2">
+        <Titulo className="text-2xl font-bold leading-tight">{ag.empresa}</Titulo>
+        <p className="text-lg text-slate-700">
+          {formatarDiaExtenso(ag.data)} de {ag.data.slice(0, 4)} · {formatarHora(janela.horaInicio)} às {formatarHora(janela.horaFim)}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Titulo className="text-2xl font-bold">{ag.protocolo}</Titulo>
+          <span className="text-sm text-slate-500">{ag.protocolo}</span>
           <StatusBadge status={ag.status} />
           {ag.requerAlinhamento && <SeloAlinhar />}
           {ag.status === "SOLICITADO" && (
@@ -165,18 +182,25 @@ export async function DetalheAgendamento({ id, avisar, modo }: { id: string; avi
         materiais={todosMateriais.map((m) => ({ codigo: m.codigo, nome: m.nome }))}
       />
 
-      <dl className="space-y-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-        {itens.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4">
-            <dt className="text-slate-500">{k}</dt>
-            <dd className="text-right font-medium">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {grupos.map((g) => (
+        <section key={g.titulo} aria-label={g.titulo} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{g.titulo}</h3>
+          <dl className="space-y-1.5">
+            {g.itens.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4">
+                <dt className="text-slate-500">{k}</dt>
+                <dd className="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Histórico</h2>
-        <ol className="space-y-2">
+      <details className="group space-y-2">
+        <summary className="cursor-pointer rounded text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primaria">
+          Histórico <span className="text-sm font-normal text-slate-500">({eventos.length})</span>
+        </summary>
+        <ol className="mt-2 space-y-2">
           {eventos.map((e) => (
             <li key={e.id} className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
               <div className="flex flex-wrap gap-x-3 text-sm">
@@ -192,10 +216,12 @@ export async function DetalheAgendamento({ id, avisar, modo }: { id: string; avi
             </li>
           ))}
         </ol>
-      </section>
+      </details>
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Mensagens enviadas</h2>
+      <details className="space-y-2">
+        <summary className="cursor-pointer rounded text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primaria">
+          Mensagens enviadas <span className="text-sm font-normal text-slate-500">({mensagens.length})</span>
+        </summary>
         {mensagens.length === 0 && <p className="text-sm text-slate-500">Nenhuma mensagem registrada.</p>}
         {mensagens.map((m) => (
           <div key={m.id} className="rounded-xl bg-white p-3 text-sm shadow-sm ring-1 ring-slate-200">
@@ -204,7 +230,7 @@ export async function DetalheAgendamento({ id, avisar, modo }: { id: string; avi
             <p className="mt-1 whitespace-pre-wrap text-slate-700">{m.texto}</p>
           </div>
         ))}
-      </section>
+      </details>
     </div>
   );
 }

@@ -15,7 +15,7 @@ export function BuscaPainel() {
   const status = naTela ? (params.get("status") ?? "") : "";
 
   return (
-    <form key={`${q}|${status}`} action="/painel" method="get" role="search" className="flex min-w-0 flex-1 gap-2 sm:max-w-xl">
+    <form key={`${q}|${status}`} action="/painel" method="get" role="search" className="order-last flex w-full min-w-0 gap-2 sm:order-none sm:w-auto sm:max-w-xl sm:flex-1">
       <input
         type="search"
         name="q"

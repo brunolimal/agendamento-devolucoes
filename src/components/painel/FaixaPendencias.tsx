@@ -7,43 +7,43 @@ interface Item {
   rotulo: string;
   n: number;
   nota?: string;
-  /** Classes de cor quando há pendência (n > 0). */
-  tom: string;
+  /** Pílula em alerta (vermelho), só quando há prazo vencido. */
+  alerta?: boolean;
 }
 
-/** Faixa de pendências do topo: cada contador filtra o painel; clicar de novo no ativo remove o filtro. */
+/** Faixa de pendências: cada pílula filtra o painel; clicar de novo na ativa remove o filtro. */
 export function FaixaPendencias({ p, pendencias: c }: { p: ParamsPainel; pendencias: Pendencias }) {
   const itens: Item[] = [
-    {
-      filtro: "aprovar",
-      rotulo: "A aprovar",
-      n: c.aprovar,
-      nota: c.vencidos > 0 ? `${c.vencidos} com prazo vencido` : undefined,
-      tom: c.vencidos > 0 ? "bg-red-50 text-red-900 ring-red-300" : "bg-yellow-50 text-yellow-900 ring-yellow-300",
-    },
-    { filtro: "alinhar", rotulo: "A alinhar", n: c.alinhar, tom: "bg-orange-50 text-orange-900 ring-orange-300" },
-    { filtro: "lembretes", rotulo: "Lembretes a enviar", n: c.lembretes, tom: "bg-green-50 text-green-900 ring-green-300" },
-    { filtro: "cancelamentos", rotulo: "Cancelamentos novos", n: c.cancelamentos, tom: "bg-red-50 text-red-900 ring-red-300" },
-    // Etapa 8: calendar_sync = ERRO. Já conta; fica cinza enquanto não houver falhas.
-    { filtro: "falhas", rotulo: "Falhas de agenda", n: c.falhas, tom: "bg-orange-50 text-orange-900 ring-orange-300" },
+    { filtro: "aprovar", rotulo: "A aprovar", n: c.aprovar, nota: c.vencidos > 0 ? `${c.vencidos} com prazo vencido` : undefined, alerta: c.vencidos > 0 },
+    { filtro: "alinhar", rotulo: "A alinhar", n: c.alinhar },
+    { filtro: "lembretes", rotulo: "Lembretes a enviar", n: c.lembretes },
+    { filtro: "cancelamentos", rotulo: "Cancelamentos novos", n: c.cancelamentos },
+    // Etapa 8: calendar_sync = ERRO. Fica apagada enquanto não houver falhas.
+    { filtro: "falhas", rotulo: "Falhas de agenda", n: c.falhas },
   ];
 
   return (
-    <nav aria-label="Pendências" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+    <nav aria-label="Pendências" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap sm:overflow-visible">
       {itens.map((i) => {
         const ativo = p.filtro === i.filtro;
+        const tom = ativo
+          ? "border-primaria bg-primaria/10 text-slate-900"
+          : i.alerta
+            ? "border-red-300 bg-red-50 text-red-900 hover:bg-red-100"
+            : i.n === 0
+              ? "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+              : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50";
         return (
           <Link
             key={i.filtro}
             href={ativo ? hrefPainel(p, { filtro: null, ag: null }) : hrefPainel(p, { filtro: i.filtro, q: null, status: null, ag: null })}
+            scroll={false}
             aria-current={ativo ? "true" : undefined}
-            className={`rounded-xl px-3 py-2 ring-1 ring-inset outline-none focus-visible:ring-2 focus-visible:ring-primaria ${
-              i.n > 0 ? i.tom : "bg-white text-slate-600 ring-slate-200"
-            } ${ativo ? "ring-2 ring-primaria" : "hover:brightness-95"}`}
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-primaria ${tom}`}
           >
-            <span className="block text-2xl font-bold leading-tight">{i.n}</span>
-            <span className="block text-sm font-medium">{i.rotulo}</span>
-            {i.nota && <span className="block text-xs font-semibold">{i.nota}</span>}
+            <b className={`text-base tabular-nums ${i.n === 0 && !ativo ? "font-semibold" : "font-bold"}`}>{i.n}</b>
+            <span>{i.rotulo}</span>
+            {i.nota && <span className="text-xs font-semibold">· {i.nota}</span>}
           </Link>
         );
       })}
