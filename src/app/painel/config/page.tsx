@@ -8,7 +8,8 @@ import { EditorTemplates } from "@/components/painel/config/EditorTemplates";
 import { Bloqueios, ExcecoesCapacidade } from "@/components/painel/config/ExcecoesBloqueios";
 import { FormMarca, FormRegras } from "@/components/painel/config/FormMarcaRegras";
 import { EditorMateriais, EditorPortes } from "@/components/painel/config/PortesMateriais";
-import { exigirSessao } from "@/lib/auth";
+import { ResetarDemo } from "@/components/painel/config/ResetarDemo";
+import { exigirSessao, modoDemo } from "@/lib/auth";
 import { appUrl, getConfig } from "@/lib/config";
 import { hojeSP } from "@/lib/datas";
 import { normalizarHora } from "@/lib/janelas";
@@ -24,7 +25,10 @@ const ABAS = [
   { chave: "mensagens", rotulo: "Mensagens" },
 ] as const;
 
-const abaSchema = z.enum(ABAS.map((a) => a.chave) as [string, ...string[]]).catch("marca");
+// SPEC §13: a aba "Demonstração" só existe com DEMO_MODE=true.
+const ABA_DEMO = { chave: "demo", rotulo: "Demonstração" } as const;
+
+const abaSchema = z.enum(["marca", ...ABAS.map((a) => a.chave), ABA_DEMO.chave]).catch("marca");
 
 export default async function Configuracoes({
   searchParams,
@@ -33,14 +37,17 @@ export default async function Configuracoes({
 }) {
   await exigirSessao();
   const bruto = (await searchParams).aba;
-  const aba = abaSchema.parse(typeof bruto === "string" ? bruto : undefined);
+  const demo = modoDemo();
+  const pedida = abaSchema.parse(typeof bruto === "string" ? bruto : undefined);
+  const aba = pedida === ABA_DEMO.chave && !demo ? "marca" : pedida;
+  const abas = demo ? [...ABAS, ABA_DEMO] : ABAS;
   const hoje = hojeSP();
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
       <h1 className="text-2xl font-bold">Configurações</h1>
       <nav className="flex flex-wrap gap-2" aria-label="Abas de configuração">
-        {ABAS.map((a) => (
+        {abas.map((a) => (
           <Link
             key={a.chave}
             href={`/painel/config?aba=${a.chave}`}
@@ -64,6 +71,7 @@ export default async function Configuracoes({
 async function conteudo(aba: string, hoje: string) {
   const db = getDb();
 
+  if (aba === "demo") return <ResetarDemo />;
   if (aba === "marca") return <FormMarca marca={(await getConfig()).marca} />;
   if (aba === "regras") return <FormRegras regras={(await getConfig()).regras} />;
 

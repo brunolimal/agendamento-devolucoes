@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import { FaixaDemo } from "@/components/painel/FaixaDemo";
 import { getConfig } from "@/lib/config";
 import "./globals.css";
 
@@ -15,7 +16,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { marca } = await getConfig();
   return (
     <html lang="pt-BR">
-      <body style={{ "--cor-primaria": marca.cor_primaria } as CSSProperties}>{children}</body>
+      <body style={{ "--cor-primaria": marca.cor_primaria } as CSSProperties}>
+        <FaixaDemo />
+        {children}
+      </body>
     </html>
   );
 }

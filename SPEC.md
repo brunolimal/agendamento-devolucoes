@@ -471,7 +471,9 @@ Olá, {nome}! Recebemos o cancelamento da devolução {protocolo} de {data}. Qua
 - `DEMO_MODE=true`:
   - faixa "Ambiente de demonstração" no topo;
   - login exibe a senha demo (`DEMO_ADMIN_PASSWORD`);
-  - botão **"Resetar demo"** em `/painel/config`, que trunca as tabelas operacionais e roda o seed com ~25 agendamentos fictícios espalhados em todos os status (incluindo pendentes de alinhamento, prazos vencidos e cancelados pelo cliente);
+  - aba **"Demonstração"** em `/painel/config` (só existe com `DEMO_MODE=true`) com o botão **"Resetar demo"**, que trunca as tabelas operacionais **e a configuração** (marca, regras, janelas, portes, materiais, textos e imagens) e roda o seed com ~28 agendamentos fictícios em todos os status (incluindo pendentes de alinhamento, prazos vencidos e cancelados pelo cliente). O protocolo volta ao 1;
+  - travas do reset: `DEMO_MODE` exatamente `true` (conferido na Server Action), sessão válida, palavra `RESETAR` digitada e um reset por vez. Nunca definir `DEMO_MODE=true` no ambiente real: o reset apaga os dados;
+  - o reset **não** usa o Google Calendar: o seed grava os confirmados como `DESATIVADO` e eventos que já existam na agenda não são apagados;
   - Calendar desativado, a menos que as variáveis estejam definidas.
 
 **Padrões de janelas no seed** (são suposições de demonstração, a empresa define os reais):
