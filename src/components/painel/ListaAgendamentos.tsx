@@ -64,7 +64,7 @@ export function ListaAgendamentos({ p, linhas, hoje, regras }: { p: ParamsPainel
               <span className="text-slate-500"> · {ag.porteCodigo}</span>
               <span className="block text-sm text-slate-600">
                 {formatarDiaSemana(ag.data)}, {formatarData(ag.data)} · {formatarHora(janela.horaInicio)}–{formatarHora(janela.horaFim)}
-                <span className="text-slate-400"> · {ag.protocolo}</span>
+                <span className="text-slate-500"> · {ag.protocolo}</span>
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-2">
                 {(() => {

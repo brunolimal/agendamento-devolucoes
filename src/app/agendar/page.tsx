@@ -16,6 +16,17 @@ export default async function PaginaAgendar() {
   ]);
   const { min, max } = intervaloCliente(hojeSP(), regras);
 
+  if (portes.length === 0 || listaMateriais.length === 0) {
+    return (
+      <main className="mx-auto max-w-xl space-y-4 px-4 py-6">
+        <h1 className="text-2xl font-bold text-primaria">{marca.nome}</h1>
+        <p role="status" className="rounded-xl bg-white p-4 text-slate-700 ring-1 ring-slate-200">
+          O agendamento online está indisponível no momento. Fale com a logística para agendar sua devolução.
+        </p>
+      </main>
+    );
+  }
+
   return (
     <main className="mx-auto max-w-xl px-4 py-6">
       <h1 className="mb-4 text-2xl font-bold text-primaria">{marca.nome}</h1>

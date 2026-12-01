@@ -17,7 +17,7 @@ export default async function PaginaProtocolo({ params }: { params: Promise<{ pr
   if (!linha) notFound();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-5 px-4 text-center">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-5 px-4 text-center">
       <svg viewBox="0 0 24 24" className="h-20 w-20 text-green-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <circle cx="12" cy="12" r="10" />
         <path d="M7.5 12.5l3 3 6-6.5" strokeLinecap="round" strokeLinejoin="round" />

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cancelarPeloCliente } from "@/app/a/[token]/actions";
+import { ERRO_DE_CONEXAO } from "@/lib/mensagens-erro";
 
 // RN-08: exige confirmação em 2 cliques.
 export function CancelarAgendamento({ token, limite }: { token: string; limite: string }) {
@@ -13,7 +14,7 @@ export function CancelarAgendamento({ token, limite }: { token: string; limite: 
 
   async function cancelar() {
     setEnviando(true);
-    const r = await cancelarPeloCliente(token);
+    const r = await cancelarPeloCliente(token).catch(() => ({ ok: false as const, erro: ERRO_DE_CONEXAO }));
     if (r.ok) {
       router.refresh();
       return;

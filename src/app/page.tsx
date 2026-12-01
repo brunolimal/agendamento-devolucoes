@@ -4,7 +4,7 @@ import { getConfig } from "@/lib/config";
 export default async function Home() {
   const { marca } = await getConfig();
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-4 py-10 text-center">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-4 py-10 text-center">
       {marca.logo_url && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={marca.logo_url} alt={marca.nome} className="mx-auto h-16 object-contain" />

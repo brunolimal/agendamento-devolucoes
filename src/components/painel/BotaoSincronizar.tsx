@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sincronizarAgendamento } from "@/app/painel/actions/calendar";
+import { ERRO_DE_CONEXAO } from "@/lib/mensagens-erro";
 
 /** Botão "Sincronizar" das falhas de agenda (RN-14). */
 export function BotaoSincronizar({ id }: { id: string }) {
@@ -13,7 +14,7 @@ export function BotaoSincronizar({ id }: { id: string }) {
   async function sincronizar() {
     setEnviando(true);
     setErro(null);
-    const r = await sincronizarAgendamento(id);
+    const r = await sincronizarAgendamento(id).catch(() => ({ ok: false as const, erro: ERRO_DE_CONEXAO }));
     setEnviando(false);
     if (!r.ok) setErro(r.erro);
     router.refresh();

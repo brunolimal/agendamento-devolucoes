@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ResultadoConfig } from "@/app/painel/actions/config";
+import { ERRO_DE_CONEXAO } from "@/lib/mensagens-erro";
 
 export const campo =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-primaria focus:ring-2 focus:ring-primaria/30";
@@ -20,7 +21,12 @@ export function useEnvio() {
   async function enviar(chamada: () => Promise<ResultadoConfig>) {
     setPendente(true);
     setResultado(null);
-    const r = await chamada();
+    let r: ResultadoConfig;
+    try {
+      r = await chamada();
+    } catch {
+      r = { ok: false, erro: ERRO_DE_CONEXAO }; // sem rede ou servidor fora do ar: nunca fica preso em "Salvando..."
+    }
     setPendente(false);
     setResultado(r);
     if (r.ok) router.refresh();

@@ -15,6 +15,7 @@ import {
 } from "@/app/painel/actions/agendamentos";
 import { formatarDiaMesHora, formatarHora } from "@/lib/datas";
 import type { JanelaDisponivel } from "@/lib/disponibilidade";
+import { ERRO_DE_CONEXAO } from "@/lib/mensagens-erro";
 import { mascararEntrada } from "@/lib/telefone";
 import { ROTULO_TIPO, type TipoMensagem } from "@/lib/templates";
 import { AvisarCliente } from "./AvisarCliente";
@@ -134,7 +135,12 @@ export function AcoesAgendamento({ ag, mensagens, abrirAvisar, permissoes, hoje,
   async function rodar(chamada: () => Promise<ResultadoAcao>, avisarDepois?: TipoMensagem) {
     setEnviando(true);
     setResultado(null);
-    const r = await chamada();
+    let r: ResultadoAcao;
+    try {
+      r = await chamada();
+    } catch {
+      r = { ok: false, erro: ERRO_DE_CONEXAO };
+    }
     setEnviando(false);
     if (r.ok) {
       setAberta(null);

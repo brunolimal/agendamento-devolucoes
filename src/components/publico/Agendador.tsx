@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
 import { buscarDisponibilidadeMes, criarAgendamento } from "@/app/agendar/actions";
 import { buscarDisponibilidadeMesPainel, criarAgendamentoManual } from "@/app/painel/actions/agendamentos";
 import { IlustracaoCaminhao } from "@/components/ui/IlustracaoCaminhao";
 import { ImagemCatalogo } from "@/components/ui/ImagemCatalogo";
 import { IlustracaoMaterial } from "@/components/ui/IlustracaoMaterial";
 import { formatarDiaExtenso, formatarHora, mesDe, somarDias } from "@/lib/datas";
+import { ERRO_DE_CONEXAO } from "@/lib/mensagens-erro";
 import { mascararEntrada, normalizarTelefone } from "@/lib/telefone";
 import { Calendario } from "./Calendario";
 
@@ -61,11 +62,23 @@ const botaoSecundario = "w-full rounded-xl border border-slate-300 bg-white px-5
 const botaoAviso = "w-full rounded-xl bg-orange-600 px-5 py-4 text-lg font-semibold text-white disabled:opacity-50";
 
 function Campo({ rotulo, erro, children }: { rotulo: string; erro?: string; children: React.ReactNode }) {
+  const idErro = `${useId()}-erro`;
+  // liga o erro ao campo para leitores de tela (aria-invalid + aria-describedby)
+  const campo = isValidElement(children)
+    ? cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+        "aria-invalid": erro ? true : undefined,
+        "aria-describedby": erro ? idErro : undefined,
+      })
+    : children;
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-slate-700">{rotulo}</span>
-      {children}
-      {erro && <span className="mt-1 block text-sm text-red-700">{erro}</span>}
+      {campo}
+      {erro && (
+        <span id={idErro} role="alert" className="mt-1 block text-sm text-red-700">
+          {erro}
+        </span>
+      )}
     </label>
   );
 }
@@ -83,6 +96,7 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
   const [mes, setMes] = useState(mesMin);
   const [versao, setVersao] = useState(0);
   const [carga, setCarga] = useState<{ chave: string; dias: DiaCalendario[] } | null>(null);
+  const [chaveComFalha, setChaveComFalha] = useState<string | null>(null);
   const [data, setData] = useState<string | null>(null);
   const [janelaId, setJanelaId] = useState<number | null>(null);
 
@@ -113,13 +127,19 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
   const peso = portes.find((p) => p.codigo === porteCodigo)?.pesoVagas ?? 1;
   const chave = `${mes}|${peso}|${versao}`;
   const carregando = carga?.chave !== chave;
+  const falhouCarga = chaveComFalha === chave;
 
   useEffect(() => {
     let ativo = true;
     const buscar = manual ? buscarDisponibilidadeMesPainel : buscarDisponibilidadeMes;
-    buscar({ mes, peso }).then((dias) => {
-      if (ativo) setCarga({ chave: `${mes}|${peso}|${versao}`, dias });
-    });
+    const chaveBusca = `${mes}|${peso}|${versao}`;
+    buscar({ mes, peso })
+      .then((dias) => {
+        if (ativo) setCarga({ chave: chaveBusca, dias });
+      })
+      .catch(() => {
+        if (ativo) setChaveComFalha(chaveBusca);
+      });
     return () => {
       ativo = false;
     };
@@ -142,6 +162,16 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
   const janelaEscolhida = diaSelecionado?.janelas.find((j) => j.janelaId === janelaId);
 
   const [errosPasso, setErrosPasso] = useState<Record<string, string>>({});
+
+  const topoRef = useRef<HTMLOListElement>(null);
+  const primeiroPasso = useRef(true);
+  useEffect(() => {
+    if (primeiroPasso.current) {
+      primeiroPasso.current = false;
+      return;
+    }
+    topoRef.current?.focus();
+  }, [passo]);
 
   function validarPasso(p: number): Record<string, string> {
     const e: Record<string, string> = {};
@@ -202,7 +232,12 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
     };
 
     if (manual) {
-      const r = await criarAgendamentoManual({ ...base, confirmar, forcar });
+      const r = await criarAgendamentoManual({ ...base, confirmar, forcar }).catch(() => null);
+      if (!r) {
+        setEnviando(false);
+        setErro(ERRO_DE_CONEXAO);
+        return;
+      }
       if (r.ok) {
         router.push(`/painel/agendamentos/${r.id}${confirmar ? "?avisar=CONFIRMACAO" : ""}`);
         return;
@@ -214,7 +249,12 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
       return;
     }
 
-    const r = await criarAgendamento({ ...base, aceite, website, inicio });
+    const r = await criarAgendamento({ ...base, aceite, website, inicio }).catch(() => null);
+    if (!r) {
+      setEnviando(false);
+      setErro(ERRO_DE_CONEXAO);
+      return;
+    }
     if (r.ok) {
       router.push(`/agendar/protocolo/${r.protocolo}`);
       return;
@@ -239,9 +279,9 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
 
   return (
     <div className="space-y-4">
-      <ol className="flex gap-1" aria-label="Passos">
+      <ol ref={topoRef} tabIndex={-1} className="flex gap-1 outline-none" aria-label="Passos">
         {passos.map((p, i) => (
-          <li key={p} className="flex-1">
+          <li key={p} className="flex-1" aria-current={i + 1 === passo ? "step" : undefined}>
             <div className={`h-1.5 rounded-full ${i + 1 <= passo ? "bg-primaria" : "bg-slate-200"}`} />
             <span className={`mt-1 block text-xs ${i + 1 === passo ? "font-semibold text-slate-900" : "text-slate-500"}`}>
               {i + 1}. {p}
@@ -272,6 +312,23 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
             }}
             onMes={setMes}
           />
+          {falhouCarga && (
+            <div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-red-800 ring-1 ring-red-200">
+              <p>Não foi possível carregar as datas agora. Verifique sua conexão e tente de novo.</p>
+              <button
+                type="button"
+                onClick={() => setVersao((v) => v + 1)}
+                className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800"
+              >
+                Tentar de novo
+              </button>
+            </div>
+          )}
+          {!carregando && !falhouCarga && disponiveis.size === 0 && (
+            <p role="status" className="rounded-xl bg-white p-3 text-sm text-slate-700 ring-1 ring-slate-200">
+              Não há datas disponíveis neste mês. Use as setas para ver o mês seguinte.
+            </p>
+          )}
           {manual && (
             <p className="text-xs text-slate-500">
               Cores: <span className="rounded bg-amber-100 px-1">com reservas</span>{" "}
@@ -314,7 +371,11 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
               )}
             </div>
           )}
-          {errosPasso.janela && <p className="text-sm text-red-700">{errosPasso.janela}</p>}
+          {errosPasso.janela && (
+            <p role="alert" className="text-sm text-red-700">
+              {errosPasso.janela}
+            </p>
+          )}
         </section>
       )}
 
@@ -345,8 +406,8 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
       {passo === 3 && (
         <section className="space-y-6">
           <div>
-            <h2 className="mb-2 font-semibold">Materiais *</h2>
-            <div className="grid grid-cols-2 gap-2">
+            <h2 id="grupo-materiais" className="mb-2 font-semibold">Materiais *</h2>
+            <div role="group" aria-labelledby="grupo-materiais" className="grid grid-cols-2 gap-2">
               {materiais.map((m) => {
                 const ativo = materiaisSel.includes(m.codigo);
                 return (
@@ -379,13 +440,13 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
               />
             )}
             {(errosPasso.materiais ?? campos.materiais) && (
-              <p className="mt-1 text-sm text-red-700">{errosPasso.materiais ?? campos.materiais}</p>
+              <p role="alert" className="mt-1 text-sm text-red-700">{errosPasso.materiais ?? campos.materiais}</p>
             )}
           </div>
 
           <div>
-            <h2 className="mb-2 font-semibold">Volume *</h2>
-            <div className="grid grid-cols-2 gap-2">
+            <h2 id="grupo-volume" className="mb-2 font-semibold">Volume *</h2>
+            <div role="group" aria-labelledby="grupo-volume" className="grid grid-cols-2 gap-2">
               {VOLUMES.map((v) => (
                 <button
                   key={v.valor}
@@ -400,12 +461,12 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
                 </button>
               ))}
             </div>
-            {(errosPasso.volume ?? campos.volume) && <p className="mt-1 text-sm text-red-700">{errosPasso.volume ?? campos.volume}</p>}
+            {(errosPasso.volume ?? campos.volume) && <p role="alert" className="mt-1 text-sm text-red-700">{errosPasso.volume ?? campos.volume}</p>}
           </div>
 
           <div>
-            <h2 className="mb-2 font-semibold">Caminhão *</h2>
-            <div className="grid grid-cols-2 gap-2">
+            <h2 id="grupo-caminhao" className="mb-2 font-semibold">Caminhão *</h2>
+            <div role="group" aria-labelledby="grupo-caminhao" className="grid grid-cols-2 gap-2">
               {portes.map((p) => (
                 <button
                   key={p.codigo}
@@ -427,7 +488,7 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
               ))}
             </div>
             {(errosPasso.porteCodigo ?? campos.porteCodigo) && (
-              <p className="mt-1 text-sm text-red-700">{errosPasso.porteCodigo ?? campos.porteCodigo}</p>
+              <p role="alert" className="mt-1 text-sm text-red-700">{errosPasso.porteCodigo ?? campos.porteCodigo}</p>
             )}
           </div>
 
@@ -490,7 +551,11 @@ export function Agendador({ modo = "publico", regrasAceite = "", portes, materia
                 <input type="checkbox" className="mt-1 h-5 w-5 accent-primaria" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
                 <span className="text-sm text-slate-700">{regrasAceite}</span>
               </label>
-              {campos.aceite && <p className="text-sm text-red-700">{campos.aceite}</p>}
+              {campos.aceite && (
+                <p role="alert" className="text-sm text-red-700">
+                  {campos.aceite}
+                </p>
+              )}
               {/* honeypot: campo invisível; humanos não preenchem */}
               <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                 <label>

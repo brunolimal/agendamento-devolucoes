@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { prepararMensagem, registrarEnvio, type PreparoMensagem } from "@/app/painel/actions/mensagens";
 import { formatarDiaMesHora } from "@/lib/datas";
+import { ERRO_DE_CONEXAO } from "@/lib/mensagens-erro";
 import { ROTULO_TIPO, type TipoMensagem } from "@/lib/templates";
 
 interface Props {
@@ -43,7 +44,12 @@ export function AvisarCliente({ id, tipo, onFechar }: Props) {
     if (aba) aba.opener = null;
     setEnviando(true);
     setErro(null);
-    const r = await registrarEnvio({ id, tipo, texto }); // RN-12: grava antes de abrir o WhatsApp
+    let r: Awaited<ReturnType<typeof registrarEnvio>>;
+    try {
+      r = await registrarEnvio({ id, tipo, texto }); // RN-12: grava antes de abrir o WhatsApp
+    } catch {
+      r = { ok: false, erro: ERRO_DE_CONEXAO };
+    }
     setEnviando(false);
     if (!r.ok) {
       aba?.close();

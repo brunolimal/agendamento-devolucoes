@@ -136,7 +136,7 @@ export function GradeCalendario({ p, hoje, dados }: { p: ParamsPainel; hoje: str
             {diaInteiro && (
               <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-900 ring-1 ring-red-200">Dia bloqueado: {diaInteiro.motivo}</p>
             )}
-            {vazio && <p className="text-xs text-slate-400">Sem janelas</p>}
+            {vazio && <p className="text-xs text-slate-500">Sem janelas</p>}
 
             <div className="space-y-3">
               {ativas.map((j) => (

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { salvarMarca, salvarRegras } from "@/app/painel/actions/config";
 import type { Marca, Regras } from "@/lib/config";
+import { CONTRASTE_MINIMO, contrasteComBranco } from "@/lib/contraste";
 import { btnPrimario, campo, Campo, erroDe, Retorno, useEnvio } from "./ui";
 
 export function FormMarca({ marca }: { marca: Marca }) {
@@ -36,6 +37,16 @@ export function FormMarca({ marca }: { marca: Marca }) {
           <input className={campo} value={v.cor_primaria} onChange={(e) => set("cor_primaria", e.target.value)} maxLength={7} />
         </span>
       </Campo>
+      {(() => {
+        const razao = contrasteComBranco(v.cor_primaria);
+        if (razao === null || razao >= CONTRASTE_MINIMO) return null;
+        return (
+          <p role="status" className="rounded-lg bg-yellow-50 p-3 text-sm text-yellow-900 ring-1 ring-yellow-200">
+            Atenção: essa cor tem pouco contraste com texto branco ({razao.toFixed(1).replace(".", ",")}:1; o mínimo recomendado é 4,5:1). Botões e destaques
+            podem ficar difíceis de ler. Você ainda pode salvar.
+          </p>
+        );
+      })()}
       <Campo
         rotulo="WhatsApp da empresa"
         dica="DDD + número (o 55 é adicionado). É para onde vai o botão “Falar com a logística”."

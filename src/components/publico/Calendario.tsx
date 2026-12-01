@@ -37,7 +37,9 @@ export function Calendario({ mes, disponiveis, selecionada, carregando, tons, me
         >
           ‹
         </button>
-        <span className="font-semibold capitalize">{formatarMes(mes)}</span>
+        <span className="font-semibold capitalize" aria-live="polite">
+          {formatarMes(mes)}
+        </span>
         <button
           type="button"
           onClick={() => onMes(seguinte)}
@@ -67,6 +69,7 @@ export function Calendario({ mes, disponiveis, selecionada, carregando, tons, me
               disabled={!livre}
               onClick={() => onSelecionar(data)}
               aria-pressed={ativa}
+              aria-label={`${Number(data.slice(8))} de ${formatarMes(mes)}${livre ? "" : ", indisponível"}`}
               className={`h-11 rounded-lg text-sm font-medium ${
                 ativa
                   ? "bg-primaria text-white"
@@ -76,7 +79,7 @@ export function Calendario({ mes, disponiveis, selecionada, carregando, tons, me
                       : tons?.[data] === "parcial"
                         ? "bg-amber-100 text-amber-900 active:bg-amber-200"
                         : "bg-slate-100 text-slate-900 active:bg-slate-200"
-                    : "text-slate-300"
+                    : "text-slate-400"
               }`}
             >
               {Number(data.slice(8))}
